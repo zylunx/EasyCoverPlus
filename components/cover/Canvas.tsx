@@ -4,6 +4,8 @@ import React, { useRef, useState, useEffect, useLayoutEffect, useMemo } from 're
 import { useCoverStore, RATIOS } from '@/store/useCoverStore';
 import { Icon } from '@iconify/react';
 import { extractAutoGradient } from '@/lib/color-extraction';
+import { LiquidGlass } from '@/components/liquid-glass/LiquidGlass';
+import { Grid2X2, Scan, Droplets, ChevronDown, Check, Image as ImageIcon } from 'lucide-react';
 
 interface FittedTextProps {
   content: string;
@@ -101,6 +103,25 @@ export default function Canvas() {
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+  const [frosted, setFrosted] = useState(false);
+  const [ratioMenuOpen, setRatioMenuOpen] = useState(false);
+  const [dockOffset, setDockOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const dockDrag = useRef<{ x: number; offset: number; pointer: number } | null>(null);
+  const ratioMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!ratioMenuOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!ratioMenuRef.current?.contains(event.target as Node)) setRatioMenuOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setRatioMenuOpen(false); document.getElementById('preview-ratio-trigger')?.focus(); }
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', escape); };
+  }, [ratioMenuOpen]);
 
   // Calculate the bounding box required for all selected ratios
   const dimensions = useMemo(() => {
@@ -121,18 +142,20 @@ export default function Canvas() {
       if (!parent) return;
 
       const isMobile = parent.clientWidth < 768;
-      const padding = isMobile ? 16 : 80;
+      const padding = isMobile ? 16 : 32;
       const availableWidth = parent.clientWidth - padding;
       const availableHeight = parent.clientHeight - padding;
 
       const scaleX = availableWidth / dimensions.width;
       const scaleY = availableHeight / dimensions.height;
-      setScale(Math.min(scaleX, scaleY) * 0.9); 
+      setScale(Math.max(0.01, Math.min(scaleX, scaleY)));
     };
 
     handleResize();
+    const observer = new ResizeObserver(handleResize);
+    if (containerRef.current?.parentElement) observer.observe(containerRef.current.parentElement);
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    return () => { observer.disconnect(); window.removeEventListener('resize', handleResize); };
   }, [dimensions]);
 
   useEffect(() => {
@@ -357,7 +380,8 @@ export default function Canvas() {
   })();
 
   return (
-    <div className="bg-gray-100 dark:bg-gray-900 overflow-hidden relative w-full h-[25vh] md:h-full md:flex-1 min-w-0 shrink-0 md:shrink">
+    <section className="preview-stage relative w-full md:h-full md:flex-1 min-w-0 shrink-0 md:shrink" aria-label="封面实时预览">
+      <div className="preview-viewport">
       {/* Container for scaling */}
       <div
         ref={containerRef}
@@ -370,7 +394,7 @@ export default function Canvas() {
           transform: `translate(-50%, -50%) scale(${scale})`,
           transformOrigin: 'center',
         }}
-        className="transition-[width,height] duration-300"
+        className="cover-frame transition-[width,height] duration-300"
       >
         <div
             id="canvas-export-target"
@@ -430,7 +454,7 @@ export default function Canvas() {
                 return (
                     <div
                         key={ratioLabel}
-                        className="absolute border-2 border-dashed border-blue-500/50 pointer-events-none flex items-start justify-start export-exclude"
+                        className="ratio-guide absolute border border-dashed pointer-events-none flex items-start justify-start export-exclude"
                         style={{
                             width: ratio.width,
                             height: ratio.height,
@@ -439,7 +463,7 @@ export default function Canvas() {
                             zIndex: 50
                         }}
                     >
-                        <span className="bg-blue-500 text-white text-xs px-1 opacity-70">{ratioLabel}</span>
+                        <span className="ratio-guide-label text-xs px-2 py-1">{ratioLabel}</span>
                     </div>
                 );
             })}
@@ -455,6 +479,33 @@ export default function Canvas() {
             )}
         </div>
       </div>
-    </div>
+      <div className="preview-dock-position" style={{ transform: `translateX(calc(-50% + ${dockOffset}px))`, bottom: `max(12px, calc((100% - ${dimensions.height * scale}px) / 2 + 12px))` }}>
+        <LiquidGlass className="preview-dock" frosted={frosted} data-dragging={dragging}>
+          <div className="dock-ratio" ref={ratioMenuRef}>
+            <button id="preview-ratio-trigger" className="dock-button ratio-trigger" aria-expanded={ratioMenuOpen} aria-controls="preview-ratio-options" onClick={() => setRatioMenuOpen(!ratioMenuOpen)}><Scan size={18} /><span>{selectedRatios[0]}</span><ChevronDown size={13} /></button>
+            {ratioMenuOpen && <LiquidGlass id="preview-ratio-options" className="ratio-menu" frosted={frosted} role="group" aria-label="导出比例，可多选"><span className="menu-label">导出比例 · 可多选</span>{RATIOS.map((ratio) => <button key={ratio.label} type="button" aria-pressed={selectedRatios.includes(ratio.label)} onClick={() => useCoverStore.getState().toggleRatio(ratio.label)}><span>{ratio.label}</span><small>{ratio.width} × {ratio.height}</small>{selectedRatios.includes(ratio.label) && <Check size={15} />}</button>)}</LiquidGlass>}
+          </div>
+          <span className="dock-divider" />
+          <button className="dock-button" aria-label="显示标尺和网格" title="标尺 / 网格" aria-pressed={showRuler} onClick={() => useCoverStore.getState().setShowRuler(!showRuler)}><Grid2X2 size={18} /><span className="dock-label">网格</span></button>
+          <span className="dock-divider" />
+          <button className="dock-button" aria-label="磨砂玻璃对照" title="同位置比较折射与磨砂" aria-pressed={frosted} onClick={() => setFrosted(!frosted)}><Droplets size={18} /><span>{frosted ? '磨砂' : '清透'}</span></button>
+          <button className="dock-handle" aria-label="移动悬浮工具栏，左右方向键移动，Home 复位" title="拖动工具栏" onKeyDown={(event) => {
+            const limit = Math.max(0, (containerRef.current?.closest('section')?.clientWidth ?? 400) / 2 - 200);
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home') { event.preventDefault(); setDockOffset((value) => event.key === 'Home' ? 0 : Math.max(-limit, Math.min(limit, value + (event.key === 'ArrowRight' ? 16 : -16)))); }
+            if (event.key === 'Escape') setDockOffset(0);
+          }} onPointerDown={(event) => {
+            dockDrag.current = { x: event.clientX, offset: dockOffset, pointer: event.pointerId };
+            event.currentTarget.setPointerCapture(event.pointerId); setDragging(true);
+          }} onPointerMove={(event) => {
+            const drag = dockDrag.current;
+            if (!drag || drag.pointer !== event.pointerId) return;
+            const limit = Math.max(0, (event.currentTarget.closest('section')!.clientWidth - event.currentTarget.closest('.preview-dock')!.clientWidth) / 2 - 16);
+            setDockOffset(Math.max(-limit, Math.min(limit, drag.offset + event.clientX - drag.x)));
+          }} onPointerUp={() => { dockDrag.current = null; setDragging(false); }} onPointerCancel={() => { if (dockDrag.current) setDockOffset(dockDrag.current.offset); dockDrag.current = null; setDragging(false); }} onLostPointerCapture={() => { if (dockDrag.current) setDockOffset(dockDrag.current.offset); dockDrag.current = null; setDragging(false); }}><span /><span /></button>
+        </LiquidGlass>
+      </div>
+      </div>
+      <div className="canvas-caption"><span><ImageIcon size={13} />{dimensions.width} × {dimensions.height} px</span><span>{selectedRatios.length} 个导出比例</span></div>
+    </section>
   );
 }

@@ -18,6 +18,7 @@ export function ColorPicker({ color, onChange, label }: ColorPickerProps) {
       <Popover>
         <PopoverTrigger asChild>
           <Button
+            aria-label={label ? `选择${label}` : '选择颜色'}
             variant="outline"
             className="w-8 h-8 rounded-full p-0 border-2"
             style={{ backgroundColor: color, borderColor: '#e5e7eb' }}
@@ -26,6 +27,7 @@ export function ColorPicker({ color, onChange, label }: ColorPickerProps) {
         <PopoverContent className="w-auto p-3">
           <HexColorPicker color={color} onChange={onChange} />
           <Input
+            aria-label="颜色值"
             value={color}
             onChange={(e) => onChange(e.target.value)}
             className="mt-2 h-8 text-center"

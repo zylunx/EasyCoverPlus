@@ -16,7 +16,7 @@ import { IconPicker } from '@/components/cover/IconPicker';
 import { ImgBedControls, type ImgBedControlsHandle } from '@/components/cover/ImgBedControls';
 import { ImageSourceZone } from '@/components/cover/ImageSourceZone';
 import { Separator } from '@/components/ui/separator';
-import { Download, RotateCcw, Maximize, Github, ExternalLink, Upload, HardDrive, Search, AlignLeft, AlignCenter, AlignRight, Lock, Unlock, ArrowLeftRight, MoveRight, Loader2 } from 'lucide-react';
+import { Download, RotateCcw, Maximize, ExternalLink, Upload, HardDrive, Search, AlignLeft, AlignCenter, AlignRight, Lock, Unlock, ArrowLeftRight, MoveRight, Loader2, Type, Shapes, Image as ImageIcon, SlidersHorizontal, CloudUpload } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toCanvas } from 'html-to-image';
 import { compositeContainerBlur } from '@/lib/export-container-blur';
@@ -243,6 +243,7 @@ const ResetButton = ({ onClick, tooltip = "重置" }: { onClick: () => void, too
         className="h-6 w-6 ml-2" 
         onClick={onClick}
         title={tooltip}
+        aria-label={tooltip}
     >
         <RotateCcw className="h-3 w-3" />
     </Button>
@@ -284,6 +285,7 @@ const SliderWithInput = ({
             <div className="flex justify-between items-center">
                 <Label className="text-[10px] text-muted-foreground">{label}</Label>
                 <Input
+                    aria-label={label}
                     type="number"
                     value={value}
                     onChange={(e) => {
@@ -294,6 +296,7 @@ const SliderWithInput = ({
                 />
             </div>
             <Slider 
+                aria-label={label}
                 value={[value]} 
                 min={min} 
                 max={max} 
@@ -306,6 +309,7 @@ const SliderWithInput = ({
 
 export default function Controls() {
   const store = useCoverStore();
+  const [editorSection, setEditorSection] = React.useState('text');
   const [exportSupport, setExportSupport] = React.useState<Record<ExportFormat, ExportSupport>>({
     png: 'checking',
     webp: 'checking',
@@ -686,7 +690,7 @@ export default function Controls() {
       }
   };
 
-  const [panelWidth, setPanelWidth] = React.useState(320);
+  const [panelWidth, setPanelWidth] = React.useState(336);
   const isResizing = React.useRef(false);
 
   const handleMouseDown = React.useCallback((e: React.MouseEvent) => {
@@ -697,7 +701,7 @@ export default function Controls() {
 
     const onMouseMove = (ev: MouseEvent) => {
       if (!isResizing.current) return;
-      const newWidth = Math.min(Math.max(startWidth + (ev.clientX - startX), 260), 800);
+      const newWidth = Math.min(Math.max(startWidth + (ev.clientX - startX), 320), Math.min(800, window.innerWidth - 360));
       setPanelWidth(newWidth);
     };
 
@@ -732,31 +736,45 @@ export default function Controls() {
   return (
     <div
       ref={panelRef}
-      className="w-full flex-1 md:flex-none md:h-full border-t md:border-t-0 bg-background flex flex-col shadow-lg z-10 min-h-0 relative"
+      className="editor-panel w-full flex-1 md:flex-none md:h-full flex flex-col z-10 min-h-0 relative"
     >
       <div
         className="hidden md:block absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-primary/20 active:bg-primary/30 z-20"
         onMouseDown={handleMouseDown}
+        role="separator"
+        aria-label="调整设置面板宽度"
+        aria-orientation="vertical"
+        aria-valuenow={panelWidth}
+        aria-valuemin={320}
+        aria-valuemax={800}
+        tabIndex={0}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            setPanelWidth((width) => Math.max(320, Math.min(window.innerWidth - 360, 800, width + (event.key === 'ArrowRight' ? 16 : -16))));
+          }
+        }}
       />
       <div className="flex-1 min-h-0 w-full">
         <ScrollArea className="h-full">
-            <div className="p-4 space-y-6">
+            <div className="editor-fields p-4 space-y-6">
           
           {/* Layout Section */}
           <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">布局设置</h3>
+            <h2 className="section-heading"><SlidersHorizontal size={16} />画布布局<span>LAYOUT</span></h2>
             
             <div className="space-y-2">
               <Label>图片比例</Label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="ratio-options grid grid-cols-3 gap-2">
                 {RATIOS.map((r) => (
-                  <div key={r.label} className="flex items-center space-x-2">
+                  <div key={r.label} className="ratio-option" data-selected={store.selectedRatios.includes(r.label)}>
                     <Checkbox 
                       id={`ratio-${r.label}`} 
                       checked={store.selectedRatios.includes(r.label)}
                       onCheckedChange={() => store.toggleRatio(r.label)}
                     />
                     <label htmlFor={`ratio-${r.label}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                      <span className="ratio-shape" style={{ aspectRatio: `${r.width} / ${r.height}` }} />
                       {r.label}
                     </label>
                   </div>
@@ -775,18 +793,31 @@ export default function Controls() {
           </section>
 
           <Separator />
+          <div className="editor-tabs" role="tablist" aria-label="编辑分类">
+            {[{ id: 'text', label: '文字', icon: Type }, { id: 'icon', label: '图标', icon: Shapes }, { id: 'background', label: '背景', icon: ImageIcon }].map(({ id, label, icon: TabIcon }, index) => (
+              <button key={id} id={`editor-tab-${id}`} role="tab" type="button" aria-selected={editorSection === id} aria-controls={`editor-section-${id}`} tabIndex={editorSection === id ? 0 : -1} onClick={() => setEditorSection(id)} onKeyDown={(event) => {
+                const ids = ['text', 'icon', 'background'];
+                const next = event.key === 'ArrowRight' ? (index + 1) % 3 : event.key === 'ArrowLeft' ? (index + 2) % 3 : event.key === 'Home' ? 0 : event.key === 'End' ? 2 : -1;
+                if (next >= 0) { event.preventDefault(); setEditorSection(ids[next]); document.getElementById(`editor-tab-${ids[next]}`)?.focus(); }
+              }}><TabIcon size={16} />{label}</button>
+            ))}
+          </div>
 
           {/* Text Section */}
-          <section className="space-y-3">
+          <section id="editor-section-text" role="tabpanel" aria-labelledby="editor-tab-text" hidden={editorSection !== 'text'} className="space-y-3">
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">文字设置</h3>
             <div className="space-y-2">
               <Label>左侧内容</Label>
               <Input
+                id="cover-text-left"
+                aria-label="左侧内容"
                 value={store.text.leftContent}
                 onChange={(e) => store.updateText({ leftContent: e.target.value })}
               />
               <Label>右侧内容</Label>
               <Input
+                id="cover-text-right"
+                aria-label="右侧内容"
                 value={store.text.rightContent}
                 onChange={(e) => store.updateText({ rightContent: e.target.value })}
               />
@@ -1173,10 +1204,8 @@ export default function Controls() {
             </div>
           </section>
 
-          <Separator />
-
           {/* Icon Section */}
-          <section className="space-y-3">
+          <section id="editor-section-icon" role="tabpanel" aria-labelledby="editor-tab-icon" hidden={editorSection !== 'icon'} className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">图标设置</h3>
               <div className="flex items-center gap-2">
@@ -1190,6 +1219,7 @@ export default function Controls() {
                     <RotateCcw className="h-3 w-3" />
                 </Button>
                 <Switch
+                  aria-label="显示图标"
                   checked={store.icon.visible}
                   onCheckedChange={(c) => store.updateIcon({ visible: c })}
                 />
@@ -1472,10 +1502,8 @@ export default function Controls() {
             </>)}
           </section>
 
-          <Separator />
-
           {/* Background Section */}
-          <section className="space-y-3">
+          <section id="editor-section-background" role="tabpanel" aria-labelledby="editor-tab-background" hidden={editorSection !== 'background'} className="space-y-3">
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">背景设置</h3>
             
             <Tabs value={store.background.type} onValueChange={(v) => store.updateBackground({ type: v as 'solid' | 'image' | 'auto' })}>
@@ -1679,9 +1707,9 @@ export default function Controls() {
       </ScrollArea>
       </div>
 
-      <div className="p-4 border-t bg-gray-50 dark:bg-gray-950 space-y-4">
+      <div className="export-panel border-t" aria-label="导出与图床">
          <div
-            className="grid grid-cols-3 gap-2"
+            className="export-formats grid grid-cols-3 gap-2"
          >
             {EXPORT_FORMATS.map((format) => {
               const support = exportSupport[format];
@@ -1712,20 +1740,10 @@ export default function Controls() {
               );
             })}
          </div>
-         {exportSupport.avif === 'wasm' && (
-           <p className="text-center text-[11px] text-muted-foreground">
-             AVIF 将使用 WASM 编码，首次导出需要加载编码器，耗时可能稍长。
-           </p>
-         )}
-
-         <ImgBedControls ref={imgBedRef} disabled={exportingFormat !== null} />
-
-         <div className="text-center text-xs text-muted-foreground">
-            <a href="https://github.com/zylunx/EasyCoverPlus" target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center justify-center gap-1">
-                <Github className="w-4 h-4" />
-                GitHub 开源仓库
-            </a>
-         </div>
+         <details className="imgbed-disclosure">
+           <summary aria-label="图床设置与上传" title="图床设置与上传"><CloudUpload size={18} /></summary>
+           <div className="imgbed-disclosure-content"><ImgBedControls ref={imgBedRef} disabled={exportingFormat !== null} /></div>
+         </details>
       </div>
     </div>
   );
