@@ -20,9 +20,17 @@ export function ColorPicker({ color, onChange, label }: ColorPickerProps) {
           <Button
             aria-label={label ? `选择${label}` : '选择颜色'}
             variant="outline"
-            className="w-8 h-8 rounded-full p-0 border-2"
-            style={{ backgroundColor: color, borderColor: '#e5e7eb' }}
-          />
+            className="min-w-24 h-9 px-2 gap-2 text-xs font-mono"
+            title={color}
+          >
+            <span
+              className="size-5 shrink-0 rounded-md ring-1 ring-border"
+              style={{ backgroundColor: color }}
+            />
+            <span className="max-w-28 truncate">
+              {color.startsWith('#') ? color.toUpperCase() : color}
+            </span>
+          </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-3">
           <HexColorPicker color={color} onChange={onChange} />

@@ -43,6 +43,7 @@ import {
   type UploadProvider,
 } from '@/lib/imgbed';
 import { Check, Copy, Link2, Loader2, Lock, Settings2, Trash2, Unlock } from 'lucide-react';
+import { notify } from '@/components/studio/Notice';
 import { cn } from '@/lib/utils';
 
 export interface ImgBedControlsHandle {
@@ -51,10 +52,11 @@ export interface ImgBedControlsHandle {
 
 interface ImgBedControlsProps {
   disabled?: boolean;
+  onEnabledChange?: (checked: boolean) => void;
 }
 
 export const ImgBedControls = React.forwardRef<ImgBedControlsHandle, ImgBedControlsProps>(
-  function ImgBedControls({ disabled = false }, ref) {
+  function ImgBedControls({ disabled = false, onEnabledChange }, ref) {
     const [unlocked, setUnlocked] = React.useState(false);
     const [uploadEnabled, setUploadEnabled] = React.useState(false);
     const [config, setConfig] = React.useState<ImgBedConfig>(DEFAULT_IMGBED_CONFIG);
@@ -115,6 +117,7 @@ export const ImgBedControls = React.forwardRef<ImgBedControlsHandle, ImgBedContr
       setImgBedUnlocked(false);
       setUnlocked(false);
       setUploadEnabled(false);
+      onEnabledChange?.(false);
       setSettingsOpen(false);
       showToast('图床权限已锁定');
     };
@@ -162,12 +165,13 @@ export const ImgBedControls = React.forwardRef<ImgBedControlsHandle, ImgBedContr
         return;
       }
       setUploadEnabled(checked);
+      onEnabledChange?.(checked);
     };
 
     const recordSuccess = React.useCallback(async (url: string, filename: string, format: string) => {
       const copied = await copyTextToClipboard(url);
       setHistory(pushImgBedHistory({ url, filename, format }));
-      showToast(copied ? '已上传并复制链接' : `已上传：${url}`);
+      notify(copied ? '已上传并复制链接' : `已上传：${url}`);
     }, []);
 
     const runUpload = React.useCallback(async (blob: Blob, filename: string, format: string) => {

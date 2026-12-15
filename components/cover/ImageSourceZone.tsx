@@ -247,7 +247,7 @@ export function ImageSourceZone({
           void onDrop(event);
         }}
         className={cn(
-          'relative flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-4 text-center transition-colors outline-none',
+          'relative flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/40 px-3 py-5 text-center transition-colors outline-none',
           'bg-muted/20 hover:bg-muted/40',
           dragOver && 'border-primary bg-primary/5',
           focused && 'border-primary ring-2 ring-primary/20',
@@ -279,7 +279,7 @@ export function ImageSourceZone({
           <p className="text-xs font-medium">
             {busy ? '正在读取图片…' : '点击选择或拖入图片'}
           </p>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {hasImage ? '已有图片，导入将替换（保留变换）' : '支持常见图片格式'}
             {' · '}
             聚焦后 {shortcutLabel} 粘贴
@@ -290,7 +290,7 @@ export function ImageSourceZone({
           type="button"
           variant="outline"
           size="sm"
-          className="h-7 text-xs"
+          className="h-9 text-xs"
           disabled={disabled || busy}
           onClick={(event) => {
             void handlePasteButton(event);
