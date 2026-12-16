@@ -1,19 +1,24 @@
+<div align="center">
+
 # EasyCoverPlus
+
+### DO U WANT — 简单、优雅的封面图生成工具
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](./LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6)](https://www.typescriptlang.org/)
 [![pnpm](https://img.shields.io/badge/pnpm-ready-F69220)](https://pnpm.io/)
 
-> **DO U WANT** — 简单、优雅的封面图生成工具。
-
 在浏览器里完成封面设计、渲染与导出。默认纯本地处理；需要时也可把结果上传到你自己配置的图床并拿到链接。
 
-**在线仓库：** [github.com/zylunx/EasyCoverPlus](https://github.com/zylunx/EasyCoverPlus)
+[快速开始](#快速开始) · [功能特性](#特性) · [使用说明](#使用说明) · [在线仓库](https://github.com/zylunx/EasyCoverPlus)
+
+</div>
 
 ---
 
-## 目录
+<details open>
+<summary><strong>目录</strong></summary>
 
 - [特性](#特性)
 - [演示与预览](#演示与预览)
@@ -26,6 +31,8 @@
 - [项目结构](#项目结构)
 - [贡献](#贡献)
 - [致谢与许可](#致谢与许可)
+
+</details>
 
 ---
 
