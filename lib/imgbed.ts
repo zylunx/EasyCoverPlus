@@ -392,8 +392,22 @@ const sanitizeObjectKey = (filename: string): string => {
 const normalizeBaseUrl = (baseUrl: string): string => {
   const trimmed = baseUrl.trim().replace(/\/+$/, '');
   if (!trimmed) throw new Error('请填写站点地址');
-  return new URL(trimmed).toString().replace(/\/+$/, '');
+  const url = new URL(trimmed);
+  const isLoopback = url.hostname === 'localhost'
+    || url.hostname === '127.0.0.1'
+    || url.hostname === '[::1]';
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLoopback)) {
+    throw new Error('为保护上传凭据，站点地址必须使用 HTTPS（仅允许本机回环地址使用 HTTP）');
+  }
+  if (url.username || url.password) {
+    throw new Error('站点地址中不能包含用户名或密码');
+  }
+  return url.toString().replace(/\/+$/, '');
 };
+
+/** AWS SigV4 requires RFC 3986 encoding beyond encodeURIComponent's defaults. */
+const encodeSigV4PathSegment = (value: string): string => encodeURIComponent(value)
+  .replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
 
 const extractImgBedUrl = (payload: unknown, baseUrl: string): string => {
   const item = Array.isArray(payload)
@@ -489,8 +503,8 @@ async function s3PutObject(options: {
   const payloadHash = await sha256Hex(new Uint8Array(await body.arrayBuffer()));
 
   const canonicalUri = forcePathStyle
-    ? `/${bucket}/${objectKey.split('/').map(encodeURIComponent).join('/')}`
-    : `/${objectKey.split('/').map(encodeURIComponent).join('/')}`;
+    ? `/${encodeSigV4PathSegment(bucket)}/${objectKey.split('/').map(encodeSigV4PathSegment).join('/')}`
+    : `/${objectKey.split('/').map(encodeSigV4PathSegment).join('/')}`;
 
   const host = forcePathStyle
     ? endpointHost
@@ -538,6 +552,7 @@ async function s3PutObject(options: {
   try {
     response = await fetch(requestUrl, {
       method,
+      redirect: 'error',
       headers: {
         Authorization: authorization,
         'Content-Type': contentType,
@@ -589,6 +604,7 @@ async function uploadViaImgBed(blob: Blob, filename: string, config: ImgBedProvi
   try {
     response = await fetch(uploadUrl.toString(), {
       method: 'POST',
+      redirect: 'error',
       headers,
       body: formData,
     });
@@ -672,8 +688,17 @@ async function uploadViaS3(blob: Blob, filename: string, config: S3ProviderConfi
 
   if (customEndpoint) {
     const endpointUrl = new URL(customEndpoint.includes('://') ? customEndpoint : `https://${customEndpoint}`);
+    const isLoopback = endpointUrl.hostname === 'localhost'
+      || endpointUrl.hostname === '127.0.0.1'
+      || endpointUrl.hostname === '[::1]';
+    if (endpointUrl.protocol !== 'https:' && !(endpointUrl.protocol === 'http:' && isLoopback)) {
+      throw new Error('为保护上传凭据，自定义 S3 Endpoint 必须使用 HTTPS（仅允许本机回环地址使用 HTTP）');
+    }
+    if (endpointUrl.username || endpointUrl.password) {
+      throw new Error('S3 Endpoint 中不能包含用户名或密码');
+    }
     endpointHost = endpointUrl.host;
-    endpointProtocol = endpointUrl.protocol === 'http:' ? 'http:' : 'https:';
+    endpointProtocol = endpointUrl.protocol as 'https:' | 'http:';
     forcePathStyle = true;
   } else {
     endpointHost = `s3.${region}.amazonaws.com`;
@@ -713,6 +738,7 @@ async function uploadViaWebDav(blob: Blob, filename: string, config: WebDavProvi
   try {
     await fetch(joinUrl(serverUrl, basePath), {
       method: 'MKCOL',
+      redirect: 'error',
       headers: { Authorization: `Basic ${auth}` },
     });
   } catch {
@@ -723,6 +749,7 @@ async function uploadViaWebDav(blob: Blob, filename: string, config: WebDavProvi
   try {
     response = await fetch(targetUrl, {
       method: 'PUT',
+      redirect: 'error',
       headers: {
         Authorization: `Basic ${auth}`,
         'Content-Type': contentType,
