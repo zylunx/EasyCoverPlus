@@ -152,10 +152,12 @@ export default function Canvas({ frosted }: { frosted: boolean }) {
 
     let cancelled = false;
     let timeoutId: number | undefined;
+    let sampleSequence = 0;
     const root = containerRef.current;
     if (!root) return;
 
     const sampleIcon = async () => {
+      const sequence = sampleSequence;
       const source = root.querySelector<SVGSVGElement | HTMLImageElement>(
         '[data-cover-icon-source] svg, [data-cover-icon-source] img',
       );
@@ -163,7 +165,10 @@ export default function Canvas({ frosted }: { frosted: boolean }) {
 
       try {
         const colors = await extractAutoGradient(source);
-        if (!colors || cancelled) return;
+        const currentSource = root.querySelector<SVGSVGElement | HTMLImageElement>(
+          '[data-cover-icon-source] svg, [data-cover-icon-source] img',
+        );
+        if (!colors || cancelled || sequence !== sampleSequence || currentSource !== source) return;
         const current = useCoverStore.getState().background;
         if (current.autoPrimary !== colors.primary || current.autoSecondary !== colors.secondary) {
           useCoverStore.getState().updateBackground({
@@ -177,6 +182,7 @@ export default function Canvas({ frosted }: { frosted: boolean }) {
     };
 
     const scheduleSample = () => {
+      sampleSequence += 1;
       window.clearTimeout(timeoutId);
       timeoutId = window.setTimeout(sampleIcon, 30);
     };
