@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/Administrator/.agents/skills/**)",
+      "Read(//c/Users/Administrator/.agents/**)",
+      "Bash(curl -sL \"https://raw.githubusercontent.com/mattpocock/skills/main/grill-me/SKILL.md\")",
+      "Bash(curl -sL \"https://raw.githubusercontent.com/matt-pocock/skills/main/skills/grill-me/SKILL.md\")",
+      "Bash(curl -sL \"https://api.github.com/repos/vinvcn/mattpocock-skills-zh-cn/contents/\")",
+      "Bash(curl -sL \"https://api.github.com/repos/mattpocock/skills/contents/\")",
+      "Bash(gh api *)",
+      "Bash(curl -sL \"https://skills.sh/mattpocock/skills/grill-me\")",
+      "Bash(curl -sL \"https://cdn.jsdelivr.net/gh/mattpocock/skills@main/grill-me/SKILL.md\")",
+      "Bash(curl -sL \"https://cdn.jsdelivr.net/gh/vinvcn/mattpocock-skills-zh-cn@main/skills/grill-me/SKILL.md\")",
+      "Bash(curl -sL \"https://cdn.jsdelivr.net/gh/vinvcn/mattpocock-skills-zh-cn@main/grill-me/SKILL.md\")",
+      "Bash(curl -sL \"https://skills.sh/api/skills/mattpocock/skills/grill-me\")",
+      "Bash(curl -sL \"https://www.skills.sh/mattpocock/skills/grill-me\")",
+      "Bash(rg -o 'Relentless[^<]{0,500}|Ask one[^<]{0,300}|one question[^<]{0,300}|When you[^<]{0,400}')",
+      "Bash(curl -sL \"https://gitee.com/mirrors_mattpocock/skills/raw/main/grill-me/SKILL.md\")",
+      "Bash(curl -sL \"https://raw.gitmirror.com/mattpocock/skills/main/grill-me/SKILL.md\")",
+      "Bash(curl -sL \"https://ghproxy.net/https://raw.githubusercontent.com/mattpocock/skills/main/skills/grill-me/SKILL.md\")",
+      "Bash(curl -sL \"https://cdn.jsdelivr.net/npm/@skills/grill-me@latest/SKILL.md\")",
+      "Bash(npx skills *)",
+      "Bash(curl -sL \"https://md.ccwu.cc/tools/imgbed-token-single-upload.mjs\")",
+      "Bash(curl -sI -X OPTIONS \"https://cfbed.sanyue.de/upload\" -H \"Origin: http://localhost:3000\" -H \"Access-Control-Request-Method: POST\")",
+      "Bash(curl -sI \"https://cfbed.sanyue.de/\" -H \"Origin: http://localhost:3000\")",
+      "Bash(curl -sI -X OPTIONS \"https://md.ccwu.cc/upload\" -H \"Origin: http://localhost:3000\" -H \"Access-Control-Request-Method: POST\")",
+      "Bash(node *)"
+    ]
+  }
+}
